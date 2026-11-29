@@ -1,0 +1,8 @@
+{
+  "appId": "com.edencore.edenpond",
+  "appName": "EdenPond",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
