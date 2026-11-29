@@ -22,7 +22,7 @@ const brainConductor = new Edencell(3, 4, 1, 0.4);
 const brainSolon = new Edencell(2, 2, 1, 0.2);
 const brainRipple = new Edencell(2, 2, 1, 0.2);
 const brainColor = new Edencell(2, 3, 1, 0.1);
-const brainAudio = new Edencell(2, 2, 1, 0.1); // Added Audio Cell
+const brainAudio = new Edencell(2, 2, 1, 0.1);
 const brainVisitor = new Edencell(2, 2, 1, 0.1);
 
 // --- 3. GAME STATE ---
@@ -33,16 +33,16 @@ let lastKeyTime = 0;
 let keyIntervals = [];
 let globalEnergy = 0.5;
 let ambientColorHue = 0;
-let currentDirection = 1;
+let currentDirection = -1; // Always drift left
 let currentTimer = 10000;
 
-// Creatures 3x Bigger & Proper Physics
+// Creatures: Big, facing left, drifting
 const creatures = [
-    { id: 'Solon', emoji: '🦑', x: 0, y: 0, baseY: 0, size: 150, speed: 0.5, phase: 0, facing: 1, vx: 0, vy: 0, targetX: 0, targetY: 0 },
-    { id: 'Lumen', emoji: '🐙', x: 0, y: 0, baseY: 0, size: 135, speed: 0.8, phase: 2, facing: 1, vx: 0, vy: 0, targetX: 0, targetY: 0 },
-    { id: 'Prism', emoji: '🐡', x: 0, y: 0, baseY: 0, size: 120, speed: 1.0, phase: 4, facing: 1, vx: 0, vy: 0, targetX: 0, targetY: 0 },
-    { id: 'Vertex', emoji: '🦀', x: 0, y: 0, baseY: 0, size: 105, speed: 0.6, phase: 6, facing: 1, vx: 0, vy: 0, targetX: 0, targetY: 0 },
-    { id: 'Ripple', emoji: '🐠', x: 0, y: 0, baseY: 0, size: 105, speed: 1.5, phase: 8, facing: 1, vx: 0, vy: 0, targetX: 0, targetY: 0 }
+    { id: 'Solon', emoji: '🦑', x: 0, y: 0, baseY: 0, size: 150, speed: 0.5, phase: 0, facing: -1 },
+    { id: 'Lumen', emoji: '🐙', x: 0, y: 0, baseY: 0, size: 135, speed: 0.8, phase: 2, facing: -1 },
+    { id: 'Prism', emoji: '🐡', x: 0, y: 0, baseY: 0, size: 120, speed: 1.0, phase: 4, facing: -1 },
+    { id: 'Vertex', emoji: '🦀', x: 0, y: 0, baseY: 0, size: 105, speed: 0.6, phase: 6, facing: -1 },
+    { id: 'Ripple', emoji: '🐠', x: 0, y: 0, baseY: 0, size: 105, speed: 1.5, phase: 8, facing: -1 }
 ];
 
 let waterBubbles = [];
@@ -54,10 +54,9 @@ function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight - 100;
     creatures.forEach((c, i) => {
-        c.x = (canvas.width / 6) * (i + 1);
-        c.targetX = c.x;
+        // Spread them out initially across the screen
+        c.x = (canvas.width / 5) * i + Math.random() * 100;
         c.baseY = canvas.height * (0.3 + Math.random() * 0.4);
-        c.targetY = c.baseY;
         c.y = c.baseY;
         if (c.id === 'Vertex') c.baseY = canvas.height - 40; 
     });
@@ -99,18 +98,16 @@ function think() {
     globalEnergy = brainConductor.predict([langOut, moodOut, tempoOut]);
     globalEnergy = Math.max(0.1, Math.min(1.0, globalEnergy));
     
-    // Audio Cell dictates the ambient pitch
     const audioOut = brainAudio.predict([globalEnergy, isDay]);
     if (AudioEngine.isInitialized) {
         AudioEngine.setAmbientPitch(audioOut);
     }
 
-    // Creature speeds based on energy
-    creatures[0].speed = 0.2 + brainSolon.predict([globalEnergy, currentDirection]) * 1.5;
-    creatures[4].speed = 0.5 + brainRipple.predict([globalEnergy, hunger / 100]) * 2.0;
+    // Creatures drift speed based on energy
+    creatures[0].speed = 0.2 + brainSolon.predict([globalEnergy, currentDirection]) * 0.8;
+    creatures[4].speed = 0.5 + brainRipple.predict([globalEnergy, hunger / 100]) * 1.0;
     ambientColorHue = brainColor.predict([globalEnergy, isDay]) * 360;
     
-    // Visitor spawn logic
     if (Math.random() < 0.003 && brainVisitor.predict([Math.random(), globalEnergy]) > 0.7) {
         spawnVisitor();
     }
@@ -126,7 +123,7 @@ function initAmbientParticles() {
             r: Math.random() * 4 + 1,
             speed: 0.2 + Math.random() * 0.5,
             phase: Math.random() * Math.PI * 2,
-            driftX: Math.random() * 0.5 - 0.25 // Free floating
+            driftX: Math.random() * 0.5 - 0.25
         });
     }
 }
@@ -145,7 +142,7 @@ function drawBackground(isDay, time) {
 
     // Ambient Color Wash
     ctx.save();
-    ctx.globalAlpha = 0.1; // Increased opacity slightly
+    ctx.globalAlpha = 0.1;
     ctx.globalCompositeOperation = 'screen';
     for (let i = 0; i < 3; i++) {
         const x = canvas.width / 2 + Math.sin(time * 0.0005 + i) * canvas.width * 0.4;
@@ -180,7 +177,7 @@ function drawBackground(isDay, time) {
     }
     ctx.restore();
 
-    // Distant Mountains
+    // Distant Mountains (Parallax)
     ctx.fillStyle = isDay ? '#0a1a2a' : '#050510';
     ctx.beginPath();
     ctx.moveTo(0, canvas.height);
@@ -205,7 +202,7 @@ function drawParticles() {
     ctx.save();
     waterBubbles.forEach(b => {
         b.y -= b.speed;
-        b.x += Math.sin(time * 0.001 + b.phase) * 0.5 + b.driftX; // Free float
+        b.x += Math.sin(time * 0.001 + b.phase) * 0.5 + b.driftX;
         if (b.y < 0) {
             b.y = canvas.height;
             b.x = Math.random() * canvas.width;
@@ -242,34 +239,22 @@ function drawParticles() {
 
 function drawCreatures() {
     creatures.forEach(c => {
-        // Target positions based on hunger
-        if (hunger < 50) {
-            c.targetY = canvas.height * 0.2; // Rise to surface for food
-        } else {
-            c.targetY = c.baseY; // Return to base
+        // Ambient Drift: Move left at a slow constant speed
+        const driftSpeed = c.speed * 0.5; // Slow it down to a calm drift
+        c.x -= driftSpeed;
+
+        // If they go off the left edge, teleport to the right
+        if (c.x < -100) {
+            c.x = canvas.width + 100;
+            c.baseY = canvas.height * (0.3 + Math.random() * 0.4); // New random depth on wrap
+            if (c.id === 'Vertex') c.baseY = canvas.height - 40;
         }
 
-        // Physics
-        c.vx += (c.targetX - c.x) * 0.01;
-        c.vy += (c.targetY - c.y) * 0.01;
-        c.vx *= 0.95; // Friction
-        c.vy *= 0.95;
+        // Bobbing
+        c.y = c.baseY + Math.sin(time * 0.002 + c.phase) * 15;
 
-        c.x += c.vx;
-        c.y += c.vy;
-
-        // Facing
-        if (c.vx > 0.1) c.facing = 1;
-        else if (c.vx < -0.1) c.facing = -1;
-
-        // If they reach edge, pick new target
-        if (Math.abs(c.vx) < 0.2 && Math.random() < 0.01) {
-            c.targetX = Math.random() * canvas.width;
-        }
-
-        // Keep in bounds
-        if (c.x < 50) c.targetX = canvas.width - 50;
-        if (c.x > canvas.width - 50) c.targetX = 50;
+        // Facing (All face left)
+        c.facing = -1;
 
         // Ground Shadow
         const shadowScale = 1 - (c.baseY / canvas.height);
@@ -284,6 +269,7 @@ function drawCreatures() {
 
         ctx.save();
         ctx.translate(c.x, c.y);
+        // Flip horizontally if facing left
         ctx.scale(c.facing * (1 + wobble) * puffed, (1 - wobble) * puffed);
         
         ctx.font = `${c.size}px Arial`;
@@ -307,7 +293,6 @@ function drawSpeechBubbles() {
             continue;
         }
 
-        // Pure glass bubble, no internal particles
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
@@ -316,13 +301,11 @@ function drawSpeechBubbles() {
         ctx.fill();
         ctx.stroke();
         
-        // Highlight
         ctx.beginPath();
         ctx.arc(b.x - b.radius * 0.4, b.y - b.radius * 0.4, b.radius * 0.2, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
         ctx.fill();
 
-        // Content
         ctx.fillStyle = '#ffffff';
         if (b.isEmoji) {
             ctx.font = `${b.radius}px Arial`;
@@ -386,12 +369,6 @@ function update(dt) {
     const isDay = (hour >= 6 && hour < 18);
     biomeText.innerText = isDay ? "☀️ Day" : "🌙 Night";
     
-    currentTimer -= dt;
-    if (currentTimer <= 0) {
-        currentDirection *= -1;
-        currentTimer = 8000 + Math.random() * 7000;
-    }
-
     think();
 
     energyText.innerText = `Council: ${(globalEnergy * 100).toFixed(0)}%`;
@@ -418,7 +395,7 @@ function gameLoop(now) {
 
 // --- 8. INTERACTIONS ---
 sayButton.addEventListener("click", () => {
-    AudioEngine.init(); // Start audio on first interaction
+    AudioEngine.init(); 
     const inputText = phraseInput.value.trim();
     phraseInput.value = "";
     if (!inputText) return;
