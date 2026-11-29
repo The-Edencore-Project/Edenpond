@@ -1,0 +1,81 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: monospace;
+    user-select: none;
+}
+
+body {
+    background-color: #050510;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    color: #fff;
+}
+
+#topBar {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 15px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    background: rgba(10, 5, 15, 0.8);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 14px;
+    color: #a0e0ff;
+    z-index: 20;
+}
+
+#gameContainer {
+    flex-grow: 1;
+    position: relative;
+    width: 100%;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#uiPanel {
+    background: rgba(10, 5, 15, 0.95);
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 100%;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 10;
+}
+
+.input-row {
+    display: flex;
+    gap: 8px;
+}
+
+#phraseInput {
+    flex-grow: 1;
+    padding: 8px;
+    border: 1px solid #334466;
+    border-radius: 6px;
+    font-size: 16px;
+    background: #111122;
+    color: #fff;
+    user-select: text;
+}
+
+button {
+    padding: 8px 12px;
+    background: #1a2b4c;
+    color: #80ffff;
+    border: 1px solid #80ffff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+button:active {
+    background: #80ffff;
+    color: #1a2b4c;
+}
